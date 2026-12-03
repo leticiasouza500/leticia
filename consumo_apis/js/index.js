@@ -1,8 +1,8 @@
 const URL_API = "https://fakestoreapi.com/products";
-
+let listaProdutos = [];
 async function buscarProdutos() {
   const containerProdutos = document.getElementById("produtos");
-
+  
   try {
     const resposta = await fetch(URL_API);
 
@@ -10,15 +10,41 @@ async function buscarProdutos() {
       throw new Error(`Erro HTTP: ${resposta.status}`);
     }
 
-    const produtos = await resposta.json();
+    listaProdutos = await resposta.json();
 
-    exibirProdutos(produtos);
+    exibirProdutos(listaProdutos);
+   
   } catch (error) {
     containerProdutos.textContent =
       "Erro ao carregar produtos. Tente novamente mais tarde.";
 
     console.error("Erro ao buscar produtos:", error);
   }
+}
+
+function filtrarProdutos() {
+  const categoria =
+    document.getElementById("categoria").value;
+
+  const textoPesquisa =
+    document.getElementById("pesquisa").value
+      .trim()
+      .toLowerCase();
+
+  const produtosFiltrados = listaProdutos.filter(
+    function (produto) {
+      const correspondeCategoria =
+        categoria === "all" ||
+        produto.category === categoria;
+
+      const correspondePesquisa =
+        produto.title.toLowerCase().includes(textoPesquisa);
+
+      return correspondeCategoria && correspondePesquisa;
+    }
+  );
+
+  exibirProdutos(produtosFiltrados);
 }
 
 function exibirProdutos(produtos) {
@@ -35,7 +61,7 @@ function exibirProdutos(produtos) {
 function criarCardProduto(produto) {
   const card = document.createElement("article");
   card.classList.add("card-produto");
-
+  
   const imagem = document.createElement("img");
   imagem.classList.add("imagem-produto");
   imagem.src = produto.image;
@@ -52,7 +78,10 @@ function criarCardProduto(produto) {
     style: "currency",
     currency: "USD",
   });
-
+  const botaoDetalhes = document.createElement("a");
+  botaoDetalhes.classList.add("botao-detalhes");
+  botaoDetalhes.href = `detalhes.html?id=${produto.id}`;
+  botaoDetalhes.textContent = "Ver detalhes";
   const botao = document.createElement("button");
   botao.classList.add("botao-carrinho");
   botao.textContent = "Adicionar ao carrinho";
@@ -61,7 +90,13 @@ function criarCardProduto(produto) {
     adicionarAoCarrinho(produto);
   });
 
-  card.append(imagem, titulo, preco, botao);
+  card.append(
+  imagem,
+  titulo,
+  preco,
+  botaoDetalhes,
+  botao
+  );
 
   return card;
 }
@@ -76,5 +111,18 @@ function adicionarAoCarrinho(produto) {
 
   console.log("Produto adicionado:", produto.title);
 }
+const seletorCategoria =
+  document.getElementById("categoria");
 
+seletorCategoria.addEventListener(
+  "change",
+  filtrarProdutos
+);
+const campoPesquisa =
+  document.getElementById("pesquisa");
+
+campoPesquisa.addEventListener(
+  "input",
+  filtrarProdutos
+);
 buscarProdutos();
